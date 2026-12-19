@@ -5,7 +5,7 @@ import random, time
 from datetime import datetime
 from flask import Flask, jsonify, request
 
-app = Flask(__name__, static_folder="static", static_url_path="")
+app = Flask(__name__, static_folder="public", static_url_path="")
 random.seed(7)
 
 # ---- reference tables (typical agronomy values) ----
