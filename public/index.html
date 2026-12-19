@@ -1,51 +1,127 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AquaSmart Dashboard</title>
+<title>AquaSmart</title>
 <style>
 :root{--bg:#f4f8f2;--c:#fff;--tx:#14301f;--mu:#5b7266;--ac:#1f8a4c;--bl:#2a7de1;--rd:#d9534f;--am:#e0a21b;--bd:#dbe6dc}
 @media(prefers-color-scheme:dark){:root{--bg:#0e1a13;--c:#16261c;--tx:#e6f2e9;--mu:#93aa9b;--bd:#264333;--ac:#3fc277}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,sans-serif}
-.w{max-width:980px;margin:auto;padding:16px}h1{margin:0;font-size:22px}h2{font-size:15px;margin:0 0 8px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,sans-serif}
+.w{max-width:980px;margin:auto;padding:14px}h1{margin:0;font-size:24px}h2{font-size:16px;margin:0}
 .card{background:var(--c);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-button{border:1px solid var(--bd);background:var(--bg);color:var(--tx);padding:8px 12px;border-radius:999px;cursor:pointer}
-button.on,button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
-.f{cursor:pointer;border:2px solid var(--bd);border-radius:12px;padding:10px;background:var(--bg)}.f.sel{border-color:var(--ac)}
-.b{font-size:11px;padding:2px 8px;border-radius:99px;color:#fff}.ok{background:var(--ac)}.watch{background:var(--am)}.critical{background:var(--rd)}
-.kp b{display:block;font-size:24px;color:var(--ac)}.kp span{font-size:12px;color:var(--mu)}
-table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:5px 8px;text-align:left;border-bottom:1px solid var(--bd)}
-.tw{overflow-x:auto}small{color:var(--mu)}svg{width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px}
+button,select,input{font:inherit;border:1px solid var(--bd);background:var(--bg);color:var(--tx);padding:8px 12px;border-radius:10px}
+button{cursor:pointer;border-radius:999px}button.on,button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.i{padding:0 9px;font-weight:700;color:var(--bl);border-color:var(--bl)}button.x{color:var(--rd);border-color:var(--rd)}
+.hp{background:#e8f1fb;color:#13355c;border-radius:10px;padding:10px;margin:8px 0;font-size:14px}
+@media(prefers-color-scheme:dark){.hp{background:#1b2c40;color:#cfe3fa}}
+.f{cursor:pointer;border:2px solid var(--bd);border-radius:12px;padding:10px;background:var(--c)}.f.sel{border-color:var(--ac)}
+.b{font-size:12px;padding:2px 8px;border-radius:99px;color:#fff}.ok{background:var(--ac)}.watch{background:var(--am)}.critical{background:var(--rd)}
+.kp b{display:block;font-size:26px;color:var(--ac)}.kp span{font-size:13px;color:var(--mu)}
+.adv{font-size:18px;font-weight:600;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:5px 8px;text-align:left;border-bottom:1px solid var(--bd)}
+.tw{overflow-x:auto}small{color:var(--mu)}svg{width:100%}ol{margin:6px 0;padding-left:20px}
+.fm{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}.fm label{font-size:13px;color:var(--mu);display:block}.fm *{width:100%}
 </style></head><body><div class="w">
-<div class="row"><div><h1>💧 AquaSmart</h1><small>Smart irrigation control · demo data</small></div>
-<div id="sc"></div></div><br>
-<div class="grid" id="kpi"></div><br>
-<div class="grid" id="fl"></div><br>
-<div class="card"><div class="row"><h2 id="ft">Select a field</h2><div id="act"></div></div><div id="ch"></div><div class="tw"><table id="pl"></table></div></div>
-<div class="card"><h2>Valve activity log</h2><div class="tw"><table id="lg"></table></div></div>
+<div id="top"></div><div id="how"></div>
+<div class="card" id="sc"></div><div class="grid" id="kpi"></div>
+<div class="card"><div id="flh"></div><div class="grid" id="fl" style="margin:8px 0 0"></div></div>
+<div class="card" id="det"></div><div class="card" id="lg"></div><div class="card" id="add"></div>
 </div><script>
-const $=i=>document.getElementById(i);let sel=0,scen='elnino';
-const api=(u,b)=>fetch('/api/'+u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{}).then(r=>r.json());
-const SC={normal:'🌧 Normal monsoon',elnino:'🔥 El Niño deficit',heat:'☀ Heatwave'};
-async function load(){
- const d=await api('fields');scen=d.scenario;
- $('sc').innerHTML=Object.entries(SC).map(([k,v])=>`<button class="${k==scen?'on':''}" onclick="setSc('${k}')">${v}</button>`).join(' ');
- $('fl').innerHTML=d.fields.map(f=>`<div class="f ${f.id==sel?'sel':''}" onclick="sel=${f.id};load()"><div class="row"><b>${f.name}</b><span class="b ${f.status}">${f.status}</span></div>
- <small>${f.crop} · ${f.soil} · ${f.village} · ${f.acres} ac</small><div style="font-size:22px;margin-top:4px">${f.moisture}%</div><small>trigger ${f.trigger}% · auto-valve ${f.auto?'ON':'off'}</small></div>`).join('');
+const L={
+en:{tag:"Smart irrigation helper — save water, protect your crop",how:"How to use this website",hide:"Hide",show:"Show help",demo:"Demo data",
+s1:"Pick a weather situation (normal rain, El Niño dry spell, or heatwave).",s2:"Look at your fields. Green = fine, yellow = soon, red = water now.",s3:"Tap a field to see advice, the soil-moisture chart and the 7-day plan.",s4:"Tap Irrigate when you water, or switch on Auto-valve to let the system do it.",
+sc:"1. Weather situation",sc_h:"Choose what weather to plan for. El Niño means less rain and more heat, so crops need more careful watering.",sc_normal:"Normal monsoon",sc_elnino:"El Niño (dry)",sc_heat:"Heatwave",
+kpi:"2. Water savings",kpi_h:"Compares our smart plan with the old way of watering on a fixed schedule. More saved water means lower cost and a safer crop in dry years.",
+k1:"water saved vs old method",k2:"kilolitres saved this week",k3:"smart plan total (kL)",k4:"fields that need water now",
+fl:"3. Your fields",fl_h:"Each card is one field with a soil sensor. The big number is soil moisture. Green = enough water, yellow = will need water soon, red = needs water now.",
+st_ok:"OK",st_watch:"Soon",st_critical:"Water now",mo:"Moisture",tr:"Water below",au:"Auto-valve",on:"ON",off:"off",ac:"acre",
+det:"4. Advice for this field",det_h:"Plain advice for the selected field. Irrigate records that you watered. Auto-valve lets the system open the valve by itself when the soil gets too dry.",irr:"Irrigate",listen:"Listen",
+adv_now:"Water now: give about {mm} mm of water (around {l} litres for the whole field).",adv_ok:"No watering needed today. The soil has enough moisture.",
+ch:"Soil moisture (live)",ch_h:"The green line is the sensor reading over time. When it falls below the red dashed line, the crop starts to suffer, so water before that.",trig_l:"water-below line",
+pl:"7-day water plan",pl_h:"Day-by-day plan. Smart = water we recommend. Old = fixed watering every second day. Compare the two to see the saving.",d:"Day",rn:"Rain",ml:"Moisture",sm:"Smart",ol:"Old way",
+lg:"5. Watering history",lg_h:"A record of every time water was given, by you or by the auto-valve.",lg_e:"No watering yet",tm:"Time",fd:"Field",wt:"Water",by:"By",by_manual:"You",by_auto:"Auto-valve",
+add:"6. Add your own field",add_h:"Enter your own field details. Moisture is the reading from your soil sensor (or your best guess). Your field then appears in the list above.",
+f_name:"Field name",f_vil:"Village",f_crop:"Crop",f_soil:"Soil",f_ac:"Acres",f_mo:"Soil moisture %",f_add:"Add field",f_del:"Delete this field",f_cf:"Delete this field?",
+crops:["Cotton","Soybean","Wheat","Tomato","Orange","Sugarcane","Maize","Gram","Onion"],soils:["Sandy","Loam","Black clay"]},
+hi:{tag:"स्मार्ट सिंचाई सहायक — पानी बचाएँ, फसल बचाएँ",how:"इस वेबसाइट का उपयोग कैसे करें",hide:"छिपाएँ",show:"मदद दिखाएँ",demo:"डेमो डेटा",
+s1:"मौसम की स्थिति चुनें (सामान्य बारिश, अल नीनो सूखा, या लू)।",s2:"अपने खेत देखें। हरा = ठीक, पीला = जल्द, लाल = अभी पानी दें।",s3:"सलाह, नमी का ग्राफ़ और 7 दिन की योजना देखने के लिए खेत पर टैप करें।",s4:"पानी देने पर 'सिंचाई करें' दबाएँ, या ऑटो-वाल्व चालू करें ताकि सिस्टम खुद करे।",
+sc:"1. मौसम की स्थिति",sc_h:"जिस मौसम के लिए योजना बनानी है वह चुनें। अल नीनो में बारिश कम और गर्मी ज़्यादा होती है, इसलिए पानी सोच-समझकर देना होता है।",sc_normal:"सामान्य मानसून",sc_elnino:"अल नीनो (सूखा)",sc_heat:"लू",
+kpi:"2. पानी की बचत",kpi_h:"हमारी स्मार्ट योजना की तुलना तय समय पर पानी देने के पुराने तरीके से करता है। ज़्यादा बचत यानी कम खर्च और सूखे साल में सुरक्षित फसल।",
+k1:"पुराने तरीके से कम पानी",k2:"इस हफ़्ते बचे किलोलीटर",k3:"स्मार्ट योजना कुल (kL)",k4:"जिन खेतों को अभी पानी चाहिए",
+fl:"3. आपके खेत",fl_h:"हर कार्ड एक खेत है जिसमें मिट्टी का सेंसर लगा है। बड़ी संख्या मिट्टी की नमी है। हरा = पर्याप्त पानी, पीला = जल्द पानी चाहिए, लाल = अभी पानी चाहिए।",
+st_ok:"ठीक",st_watch:"जल्द",st_critical:"अभी पानी दें",mo:"नमी",tr:"इससे कम पर पानी दें",au:"ऑटो-वाल्व",on:"चालू",off:"बंद",ac:"एकड़",
+det:"4. इस खेत की सलाह",det_h:"चुने हुए खेत की सरल सलाह। 'सिंचाई करें' दबाने से पानी देना दर्ज होता है। ऑटो-वाल्व चालू होने पर मिट्टी बहुत सूखने पर सिस्टम खुद वाल्व खोलता है।",irr:"सिंचाई करें",listen:"सुनें",
+adv_now:"अभी पानी दें: लगभग {mm} मिमी पानी दें (पूरे खेत के लिए करीब {l} लीटर)।",adv_ok:"आज पानी देने की ज़रूरत नहीं है। मिट्टी में पर्याप्त नमी है।",
+ch:"मिट्टी की नमी (लाइव)",ch_h:"हरी रेखा समय के साथ सेंसर की रीडिंग है। जब वह लाल बिंदीदार रेखा से नीचे जाती है तो फसल को नुकसान होने लगता है, इसलिए उससे पहले पानी दें।",trig_l:"पानी देने की रेखा",
+pl:"7 दिन की जल योजना",pl_h:"दिन-दर-दिन योजना। स्मार्ट = हमारी सुझाई मात्रा। पुराना = हर दूसरे दिन तय पानी। बचत देखने के लिए दोनों की तुलना करें।",d:"दिन",rn:"बारिश",ml:"नमी",sm:"स्मार्ट",ol:"पुराना तरीका",
+lg:"5. पानी देने का इतिहास",lg_h:"हर बार पानी देने का रिकॉर्ड, चाहे आपने दिया हो या ऑटो-वाल्व ने।",lg_e:"अभी तक पानी नहीं दिया गया",tm:"समय",fd:"खेत",wt:"पानी",by:"किसने",by_manual:"आपने",by_auto:"ऑटो-वाल्व",
+add:"6. अपना खेत जोड़ें",add_h:"अपने खेत की जानकारी भरें। नमी आपके मिट्टी सेंसर की रीडिंग है (या अंदाज़ा)। फिर आपका खेत ऊपर सूची में दिखेगा।",
+f_name:"खेत का नाम",f_vil:"गाँव",f_crop:"फसल",f_soil:"मिट्टी",f_ac:"एकड़",f_mo:"मिट्टी की नमी %",f_add:"खेत जोड़ें",f_del:"यह खेत हटाएँ",f_cf:"यह खेत हटाएँ?",
+crops:["कपास","सोयाबीन","गेहूँ","टमाटर","संतरा","गन्ना","मक्का","चना","प्याज"],soils:["रेतीली","दोमट","काली (चिकनी)"]},
+mr:{tag:"स्मार्ट सिंचन मदतनीस — पाणी वाचवा, पीक वाचवा",how:"ही वेबसाइट कशी वापरावी",hide:"लपवा",show:"मदत दाखवा",demo:"डेमो डेटा",
+s1:"हवामानाची स्थिती निवडा (सामान्य पाऊस, एल निनो दुष्काळ, किंवा उष्णतेची लाट).",s2:"तुमची शेते पहा. हिरवा = ठीक, पिवळा = लवकरच, लाल = आत्ता पाणी द्या.",s3:"सल्ला, ओलाव्याचा आलेख आणि ७ दिवसांचा आराखडा पाहण्यासाठी शेतावर टॅप करा.",s4:"पाणी दिल्यावर 'सिंचन करा' दाबा, किंवा ऑटो-व्हॉल्व्ह चालू करा म्हणजे सिस्टम स्वतः करेल.",
+sc:"१. हवामानाची स्थिती",sc_h:"कोणत्या हवामानासाठी नियोजन करायचे ते निवडा. एल निनोमध्ये पाऊस कमी आणि उष्णता जास्त असते, म्हणून पाणी काळजीपूर्वक द्यावे लागते.",sc_normal:"सामान्य मान्सून",sc_elnino:"एल निनो (कोरडा)",sc_heat:"उष्णतेची लाट",
+kpi:"२. पाण्याची बचत",kpi_h:"आमच्या स्मार्ट आराखड्याची तुलना ठरावीक वेळी पाणी देण्याच्या जुन्या पद्धतीशी करते. जास्त बचत म्हणजे कमी खर्च आणि दुष्काळी वर्षात सुरक्षित पीक.",
+k1:"जुन्या पद्धतीपेक्षा कमी पाणी",k2:"या आठवड्यात वाचलेले किलोलिटर",k3:"स्मार्ट आराखडा एकूण (kL)",k4:"ज्या शेतांना आत्ता पाणी हवे",
+fl:"३. तुमची शेते",fl_h:"प्रत्येक कार्ड म्हणजे मातीचा सेन्सर असलेले एक शेत. मोठा आकडा म्हणजे मातीतील ओलावा. हिरवा = पुरेसे पाणी, पिवळा = लवकरच पाणी हवे, लाल = आत्ता पाणी हवे.",
+st_ok:"ठीक",st_watch:"लवकरच",st_critical:"आत्ता पाणी द्या",mo:"ओलावा",tr:"यापेक्षा कमी झाल्यास पाणी द्या",au:"ऑटो-व्हॉल्व्ह",on:"चालू",off:"बंद",ac:"एकर",
+det:"४. या शेतासाठी सल्ला",det_h:"निवडलेल्या शेतासाठी सोपा सल्ला. 'सिंचन करा' दाबल्यास पाणी दिल्याची नोंद होते. ऑटो-व्हॉल्व्ह चालू असल्यास माती खूप कोरडी झाल्यावर सिस्टम स्वतः व्हॉल्व्ह उघडते.",irr:"सिंचन करा",listen:"ऐका",
+adv_now:"आत्ता पाणी द्या: सुमारे {mm} मिमी पाणी द्या (संपूर्ण शेतासाठी साधारण {l} लिटर).",adv_ok:"आज पाणी देण्याची गरज नाही. मातीत पुरेसा ओलावा आहे.",
+ch:"मातीतील ओलावा (लाइव्ह)",ch_h:"हिरवी रेषा म्हणजे वेळेनुसार सेन्सरची नोंद. ती लाल ठिपक्यांच्या रेषेखाली गेली की पिकाला त्रास होऊ लागतो, म्हणून त्याआधी पाणी द्या.",trig_l:"पाणी देण्याची रेषा",
+pl:"७ दिवसांचा पाणी आराखडा",pl_h:"दिवसानुसार आराखडा. स्मार्ट = आम्ही सुचवलेले पाणी. जुनी पद्धत = दर दोन दिवसांनी ठरावीक पाणी. बचत पाहण्यासाठी दोन्हींची तुलना करा.",d:"दिवस",rn:"पाऊस",ml:"ओलावा",sm:"स्मार्ट",ol:"जुनी पद्धत",
+lg:"५. पाणी देण्याचा इतिहास",lg_h:"पाणी दिल्याची प्रत्येक नोंद, तुम्ही दिले असो किंवा ऑटो-व्हॉल्व्हने.",lg_e:"अजून पाणी दिलेले नाही",tm:"वेळ",fd:"शेत",wt:"पाणी",by:"कोणी",by_manual:"तुम्ही",by_auto:"ऑटो-व्हॉल्व्ह",
+add:"६. तुमचे शेत जोडा",add_h:"तुमच्या शेताची माहिती भरा. ओलावा म्हणजे तुमच्या माती सेन्सरची नोंद (किंवा अंदाज). मग तुमचे शेत वरच्या यादीत दिसेल.",
+f_name:"शेताचे नाव",f_vil:"गाव",f_crop:"पीक",f_soil:"माती",f_ac:"एकर",f_mo:"मातीतील ओलावा %",f_add:"शेत जोडा",f_del:"हे शेत हटवा",f_cf:"हे शेत हटवायचे?",
+crops:["कापूस","सोयाबीन","गहू","टोमॅटो","संत्री","ऊस","मका","हरभरा","कांदा"],soils:["रेताड","पोयटा","काळी (चिकणमाती)"]},
+gu:{tag:"સ્માર્ટ સિંચાઈ સહાયક — પાણી બચાવો, પાક બચાવો",how:"આ વેબસાઇટનો ઉપયોગ કેવી રીતે કરવો",hide:"છુપાવો",show:"મદદ બતાવો",demo:"ડેમો ડેટા",
+s1:"હવામાનની સ્થિતિ પસંદ કરો (સામાન્ય વરસાદ, અલ નીનો દુષ્કાળ, અથવા ગરમીની લહેર).",s2:"તમારા ખેતરો જુઓ. લીલો = બરાબર, પીળો = જલ્દી, લાલ = હમણાં પાણી આપો.",s3:"સલાહ, ભેજનો ગ્રાફ અને ૭ દિવસનો પ્લાન જોવા ખેતર પર ટેપ કરો.",s4:"પાણી આપો ત્યારે 'સિંચાઈ કરો' દબાવો, અથવા ઓટો-વાલ્વ ચાલુ કરો જેથી સિસ્ટમ જાતે કરે.",
+sc:"૧. હવામાનની સ્થિતિ",sc_h:"કયા હવામાન માટે આયોજન કરવું તે પસંદ કરો. અલ નીનોમાં વરસાદ ઓછો અને ગરમી વધુ હોય છે, તેથી પાણી સમજી-વિચારીને આપવું પડે છે.",sc_normal:"સામાન્ય ચોમાસું",sc_elnino:"અલ નીનો (સૂકું)",sc_heat:"ગરમીની લહેર",
+kpi:"૨. પાણીની બચત",kpi_h:"અમારા સ્માર્ટ પ્લાનની સરખામણી નિશ્ચિત સમયે પાણી આપવાની જૂની રીત સાથે કરે છે. વધુ બચત એટલે ઓછો ખર્ચ અને દુષ્કાળના વર્ષમાં સુરક્ષિત પાક.",
+k1:"જૂની રીત કરતાં ઓછું પાણી",k2:"આ અઠવાડિયે બચેલા કિલોલીટર",k3:"સ્માર્ટ પ્લાન કુલ (kL)",k4:"જે ખેતરોને હમણાં પાણી જોઈએ",
+fl:"૩. તમારા ખેતરો",fl_h:"દરેક કાર્ડ એક ખેતર છે જેમાં જમીનનું સેન્સર છે. મોટો આંકડો જમીનનો ભેજ છે. લીલો = પૂરતું પાણી, પીળો = જલ્દી પાણી જોઈશે, લાલ = હમણાં પાણી જોઈએ.",
+st_ok:"બરાબર",st_watch:"જલ્દી",st_critical:"હમણાં પાણી આપો",mo:"ભેજ",tr:"આનાથી ઓછો થાય તો પાણી આપો",au:"ઓટો-વાલ્વ",on:"ચાલુ",off:"બંધ",ac:"એકર",
+det:"૪. આ ખેતર માટે સલાહ",det_h:"પસંદ કરેલા ખેતર માટે સરળ સલાહ. 'સિંચાઈ કરો' દબાવવાથી પાણી આપ્યાની નોંધ થાય છે. ઓટો-વાલ્વ ચાલુ હોય તો જમીન બહુ સૂકી થાય ત્યારે સિસ્ટમ જાતે વાલ્વ ખોલે છે.",irr:"સિંચાઈ કરો",listen:"સાંભળો",
+adv_now:"હમણાં પાણી આપો: લગભગ {mm} મિમી પાણી આપો (આખા ખેતર માટે આશરે {l} લિટર).",adv_ok:"આજે પાણી આપવાની જરૂર નથી. જમીનમાં પૂરતો ભેજ છે.",
+ch:"જમીનનો ભેજ (લાઇવ)",ch_h:"લીલી લીટી સમય સાથે સેન્સરનું રીડિંગ છે. તે લાલ ટપકાંવાળી લીટીથી નીચે જાય ત્યારે પાકને તકલીફ થવા લાગે છે, તેથી તે પહેલાં પાણી આપો.",trig_l:"પાણી આપવાની લીટી",
+pl:"૭ દિવસનો પાણી પ્લાન",pl_h:"દિવસ પ્રમાણે પ્લાન. સ્માર્ટ = અમે સૂચવેલું પાણી. જૂની રીત = દર બીજા દિવસે નિશ્ચિત પાણી. બચત જોવા બંનેની સરખામણી કરો.",d:"દિવસ",rn:"વરસાદ",ml:"ભેજ",sm:"સ્માર્ટ",ol:"જૂની રીત",
+lg:"૫. પાણી આપ્યાનો ઇતિહાસ",lg_h:"દરેક વખતે પાણી આપ્યાની નોંધ, તમે આપ્યું હોય કે ઓટો-વાલ્વે.",lg_e:"હજી સુધી પાણી આપ્યું નથી",tm:"સમય",fd:"ખેતર",wt:"પાણી",by:"કોણે",by_manual:"તમે",by_auto:"ઓટો-વાલ્વ",
+add:"૬. તમારું ખેતર ઉમેરો",add_h:"તમારા ખેતરની માહિતી ભરો. ભેજ એટલે તમારા જમીન સેન્સરનું રીડિંગ (અથવા અંદાજ). પછી તમારું ખેતર ઉપરની યાદીમાં દેખાશે.",
+f_name:"ખેતરનું નામ",f_vil:"ગામ",f_crop:"પાક",f_soil:"જમીન",f_ac:"એકર",f_mo:"જમીનનો ભેજ %",f_add:"ખેતર ઉમેરો",f_del:"આ ખેતર કાઢી નાખો",f_cf:"આ ખેતર કાઢી નાખવું?",
+crops:["કપાસ","સોયાબીન","ઘઉં","ટામેટા","સંતરા","શેરડી","મકાઈ","ચણા","ડુંગળી"],soils:["રેતાળ","ગોરાડુ","કાળી (ચીકણી)"]}};
+const VOICE={en:'en-IN',hi:'hi-IN',mr:'mr-IN',gu:'gu-IN'},CN=["Cotton","Soybean","Wheat","Tomato","Orange","Sugarcane","Maize","Gram","Onion"],SN=["Sandy","Loam","Clay"];
+const $=i=>document.getElementById(i);
+let lang=localStorage.getItem('lang')||'en',sel=null,open=new Set(),howOpen=localStorage.getItem('how')!=='0',advice='';
+const t=k=>(L[lang]&&L[lang][k])||L.en[k]||k;
+const cn=n=>t('crops')[CN.indexOf(n)]||n,sn=n=>t('soils')[SN.indexOf(n)]||n;
+const api=(u,b,m)=>fetch('/api/'+u,b||m?{method:m||'POST',headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined}:{}).then(r=>r.json());
+const head=k=>`<div class="row"><h2>${t(k)}</h2><button class="i" onclick="tg('${k}')" aria-label="help">ⓘ</button></div><div class="hp" id="h_${k}" ${open.has(k)?'':'hidden'}>${t(k+'_h')}</div>`;
+function tg(k){open.has(k)?open.delete(k):open.add(k);$('h_'+k).hidden=!open.has(k)}
+function stat(){
+ $('top').innerHTML=`<div class="row"><div><h1>💧 AquaSmart</h1><small>${t('tag')} · ${t('demo')}</small></div><select onchange="lang=this.value;localStorage.setItem('lang',lang);document.documentElement.lang=lang;stat();refresh()" aria-label="Language">${[['en','English'],['hi','हिन्दी'],['mr','मराठी'],['gu','ગુજરાતી']].map(x=>`<option value="${x[0]}" ${x[0]==lang?'selected':''}>${x[1]}</option>`).join('')}</select></div><br>`;
+ $('how').innerHTML=`<div class="card"><div class="row"><h2>ℹ️ ${t('how')}</h2><button onclick="howOpen=!howOpen;localStorage.setItem('how',howOpen?1:0);stat()">${howOpen?t('hide'):t('show')}</button></div>${howOpen?`<ol><li>${t('s1')}</li><li>${t('s2')}</li><li>${t('s3')}</li><li>${t('s4')}</li></ol>`:''}</div>`;
+ $('add').innerHTML=head('add')+`<div class="fm"><div><label>${t('f_name')}</label><input id="a_n"></div><div><label>${t('f_vil')}</label><input id="a_v"></div><div><label>${t('f_crop')}</label><select id="a_c">${CN.map(c=>`<option value="${c}">${cn(c)}</option>`).join('')}</select></div><div><label>${t('f_soil')}</label><select id="a_s">${SN.map(c=>`<option value="${c}">${sn(c)}</option>`).join('')}</select></div><div><label>${t('f_ac')}</label><input id="a_a" type="number" min="0.1" step="0.1" value="1"></div><div><label>${t('f_mo')}</label><input id="a_m" type="number" min="5" max="45" value="20"></div></div><br><button class="p" onclick="addF()">＋ ${t('f_add')}</button>`;
+}
+async function addF(){const r=await api('fields',{name:$('a_n').value,village:$('a_v').value,crop:$('a_c').value,soil:$('a_s').value,acres:$('a_a').value,moisture:$('a_m').value});if(r.id!==undefined){sel=r.id;$('a_n').value='';refresh()}}
+const setSc=async k=>{await api('scenario',{scenario:k});refresh()},irr=async(id,mm)=>{await api('irrigate',{field_id:id,mm});refresh()},auto=async(id,on)=>{await api('auto',{field_id:id,on});refresh()},del=async id=>{if(confirm(t('f_cf'))){await api('fields/'+id,null,'DELETE');sel=null;refresh()}};
+function say(){if(!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(advice);u.lang=VOICE[lang];speechSynthesis.cancel();speechSynthesis.speak(u)}
+async function refresh(){
+ const d=await api('fields'),scn=d.scenario,F=d.fields;
+ $('sc').innerHTML=head('sc')+['normal','elnino','heat'].map(k=>`<button class="${k==scn?'on':''}" onclick="setSc('${k}')">${t('sc_'+k)}</button>`).join(' ');
  const s=await api('summary');
- $('kpi').innerHTML=[[s.saved_pct+'%','water saved vs traditional'],[s.saved_kl.toLocaleString()+' kL','saved this week'],[s.smart_kl.toLocaleString()+' kL','smart plan total'],[s.critical+' / '+s.fields,'fields need water now']].map(x=>`<div class="card kp"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
- const f=await api('fields/'+sel),pl=f.plan;
- $('ft').textContent=f.name+' — '+f.crop;
- $('act').innerHTML=`<button class="p" onclick="irr(${f.id},${pl.smart.days[0].irrigate_mm||20})">💧 Irrigate ${pl.smart.days[0].irrigate_mm||20} mm</button> <button class="${f.auto?'on':''}" onclick="auto(${f.id},${!f.auto})">Auto-valve ${f.auto?'ON':'OFF'}</button>`;
+ $('kpi').innerHTML=`<div class="card" style="grid-column:1/-1;margin:0">${head('kpi')}</div>`+[[s.saved_pct+'%','k1'],[s.saved_kl.toLocaleString(),'k2'],[s.smart_kl.toLocaleString(),'k3'],[s.critical+' / '+s.fields,'k4']].map(x=>`<div class="card kp" style="margin:0"><b>${x[0]}</b><span>${t(x[1])}</span></div>`).join('');
+ $('flh').innerHTML=head('fl');
+ $('fl').innerHTML=F.map(f=>`<div class="f ${f.id==sel?'sel':''}" onclick="sel=${f.id};refresh()"><div class="row"><b>${f.name}</b><span class="b ${f.status}">${t('st_'+f.status)}</span></div><small>${cn(f.crop)} · ${sn(f.soil)} · ${f.village} · ${f.acres} ${t('ac')}</small><div style="font-size:24px;margin-top:4px">${f.moisture}%</div><small>${t('tr')} ${f.trigger}% · ${t('au')}: ${f.auto?t('on'):t('off')}</small></div>`).join('');
+ if(!F.length){$('det').innerHTML='';$('lg').innerHTML='';return}
+ if(!F.some(f=>f.id==sel))sel=F[0].id;
+ const f=await api('fields/'+sel),pl=f.plan,mm=pl.smart.days[0].irrigate_mm;
+ advice=mm>0?t('adv_now').replace('{mm}',mm).replace('{l}',Math.round(mm*4046.86*f.acres).toLocaleString()):t('adv_ok');
+ $('det').innerHTML=head('det')+`<div class="row"><b>${f.name} — ${cn(f.crop)}</b><button class="x" onclick="del(${f.id})">🗑 ${t('f_del')}</button></div><div class="adv">${mm>0?'💧':'✅'} ${advice}</div><div class="row" style="justify-content:flex-start"><button class="p" onclick="irr(${f.id},${mm||20})">💧 ${t('irr')} ${mm||20} mm</button><button class="${f.auto?'on':''}" onclick="auto(${f.id},${!f.auto})">${t('au')}: ${f.auto?t('on'):t('off')}</button><button onclick="say()">🔊 ${t('listen')}</button></div><br>${head('ch')}<div id="chart"></div><br>${head('pl')}<div class="tw"><table><tr><th>${t('d')}</th><th>${t('rn')}</th><th>${t('ml')}</th><th>${t('sm')}</th><th>${t('ol')}</th></tr>${pl.smart.days.map((r,i)=>`<tr><td>${r.day}</td><td>${r.rain} mm</td><td>${r.moisture}%</td><td>${r.irrigate_mm?'<b style="color:var(--bl)">'+r.irrigate_mm+' mm</b>':'–'}</td><td>${pl.traditional.days[i].irrigate_mm||'–'}</td></tr>`).join('')}</table></div>`;
  chart(f);
- $('pl').innerHTML='<tr><th>Day</th><th>Rain</th><th>ET</th><th>Moisture</th><th>Smart</th><th>Traditional</th></tr>'+pl.smart.days.map((r,i)=>`<tr><td>D${r.day}</td><td>${r.rain} mm</td><td>${r.et}</td><td>${r.moisture}%</td><td>${r.irrigate_mm?'<b style="color:var(--bl)">'+r.irrigate_mm+' mm</b>':'–'}</td><td>${pl.traditional.days[i].irrigate_mm||'–'}</td></tr>`).join('');
  const lg=await api('log');
- $('lg').innerHTML='<tr><th>Time</th><th>Field</th><th>Water</th><th>By</th></tr>'+(lg.map(l=>`<tr><td>${l.time}</td><td>${l.field}</td><td>${l.mm} mm (${l.litres.toLocaleString()} L)</td><td>${l.by}</td></tr>`).join('')||'<tr><td colspan=4><small>No irrigation yet</small></td></tr>');
+ $('lg').innerHTML=head('lg')+`<div class="tw"><table><tr><th>${t('tm')}</th><th>${t('fd')}</th><th>${t('wt')}</th><th>${t('by')}</th></tr>${lg.map(l=>`<tr><td>${l.time}</td><td>${l.field}</td><td>${l.mm} mm (${l.litres.toLocaleString()} L)</td><td>${t('by_'+l.by)}</td></tr>`).join('')||`<tr><td colspan=4><small>${t('lg_e')}</small></td></tr>`}</table></div>`;
 }
 function chart(f){
  const H=f.history,W=640,T=200,P=28,mn=Math.min(...H.map(h=>h.m),f.trigger)-2,mx=Math.max(...H.map(h=>h.m),f.trigger)+2;
- const x=i=>P+i*(W-2*P)/(H.length-1),y=v=>T-P-(v-mn)/(mx-mn)*(T-2*P);
- $('ch').innerHTML=`<svg viewBox="0 0 ${W} ${T}"><line x1="${P}" x2="${W-P}" y1="${y(f.trigger)}" y2="${y(f.trigger)}" stroke="#d9534f" stroke-dasharray="5 4"/><text x="${W-P}" y="${y(f.trigger)-4}" font-size="11" text-anchor="end" fill="#d9534f">irrigation trigger ${f.trigger}%</text>
- <path d="${H.map((h,i)=>(i?'L':'M')+x(i)+' '+y(h.m)).join(' ')}" fill="none" stroke="#1f8a4c" stroke-width="3"/><text x="${P}" y="14" font-size="11" fill="currentColor">Live soil-moisture sensor (%)</text></svg>`}
-const setSc=async k=>{await api('scenario',{scenario:k});load()},irr=async(id,mm)=>{await api('irrigate',{field_id:id,mm});load()},auto=async(id,on)=>{await api('auto',{field_id:id,on});load()};
-load();setInterval(load,4000);
+ const x=i=>P+i*(W-2*P)/Math.max(1,H.length-1),y=v=>T-P-(v-mn)/(mx-mn)*(T-2*P);
+ $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${T}"><line x1="${P}" x2="${W-P}" y1="${y(f.trigger)}" y2="${y(f.trigger)}" stroke="#d9534f" stroke-dasharray="5 4"/><text x="${W-P}" y="${y(f.trigger)-4}" font-size="12" text-anchor="end" fill="#d9534f">${t('trig_l')} ${f.trigger}%</text><path d="${H.map((h,i)=>(i?'L':'M')+x(i)+' '+y(h.m)).join(' ')}" fill="none" stroke="#1f8a4c" stroke-width="3"/></svg>`}
+document.documentElement.lang=lang;stat();refresh();setInterval(refresh,4000);
 </script></body></html>
