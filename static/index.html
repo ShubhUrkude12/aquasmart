@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AquaSmart Dashboard</title>
+<style>
+:root{--bg:#f4f8f2;--c:#fff;--tx:#14301f;--mu:#5b7266;--ac:#1f8a4c;--bl:#2a7de1;--rd:#d9534f;--am:#e0a21b;--bd:#dbe6dc}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1a13;--c:#16261c;--tx:#e6f2e9;--mu:#93aa9b;--bd:#264333;--ac:#3fc277}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,sans-serif}
+.w{max-width:980px;margin:auto;padding:16px}h1{margin:0;font-size:22px}h2{font-size:15px;margin:0 0 8px}
+.card{background:var(--c);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+button{border:1px solid var(--bd);background:var(--bg);color:var(--tx);padding:8px 12px;border-radius:999px;cursor:pointer}
+button.on,button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+.f{cursor:pointer;border:2px solid var(--bd);border-radius:12px;padding:10px;background:var(--bg)}.f.sel{border-color:var(--ac)}
+.b{font-size:11px;padding:2px 8px;border-radius:99px;color:#fff}.ok{background:var(--ac)}.watch{background:var(--am)}.critical{background:var(--rd)}
+.kp b{display:block;font-size:24px;color:var(--ac)}.kp span{font-size:12px;color:var(--mu)}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:5px 8px;text-align:left;border-bottom:1px solid var(--bd)}
+.tw{overflow-x:auto}small{color:var(--mu)}svg{width:100%}
+</style></head><body><div class="w">
+<div class="row"><div><h1>💧 AquaSmart</h1><small>Smart irrigation control · demo data</small></div>
+<div id="sc"></div></div><br>
+<div class="grid" id="kpi"></div><br>
+<div class="grid" id="fl"></div><br>
+<div class="card"><div class="row"><h2 id="ft">Select a field</h2><div id="act"></div></div><div id="ch"></div><div class="tw"><table id="pl"></table></div></div>
+<div class="card"><h2>Valve activity log</h2><div class="tw"><table id="lg"></table></div></div>
+</div><script>
+const $=i=>document.getElementById(i);let sel=0,scen='elnino';
+const api=(u,b)=>fetch('/api/'+u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{}).then(r=>r.json());
+const SC={normal:'🌧 Normal monsoon',elnino:'🔥 El Niño deficit',heat:'☀ Heatwave'};
+async function load(){
+ const d=await api('fields');scen=d.scenario;
+ $('sc').innerHTML=Object.entries(SC).map(([k,v])=>`<button class="${k==scen?'on':''}" onclick="setSc('${k}')">${v}</button>`).join(' ');
+ $('fl').innerHTML=d.fields.map(f=>`<div class="f ${f.id==sel?'sel':''}" onclick="sel=${f.id};load()"><div class="row"><b>${f.name}</b><span class="b ${f.status}">${f.status}</span></div>
+ <small>${f.crop} · ${f.soil} · ${f.village} · ${f.acres} ac</small><div style="font-size:22px;margin-top:4px">${f.moisture}%</div><small>trigger ${f.trigger}% · auto-valve ${f.auto?'ON':'off'}</small></div>`).join('');
+ const s=await api('summary');
+ $('kpi').innerHTML=[[s.saved_pct+'%','water saved vs traditional'],[s.saved_kl.toLocaleString()+' kL','saved this week'],[s.smart_kl.toLocaleString()+' kL','smart plan total'],[s.critical+' / '+s.fields,'fields need water now']].map(x=>`<div class="card kp"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ const f=await api('fields/'+sel),pl=f.plan;
+ $('ft').textContent=f.name+' — '+f.crop;
+ $('act').innerHTML=`<button class="p" onclick="irr(${f.id},${pl.smart.days[0].irrigate_mm||20})">💧 Irrigate ${pl.smart.days[0].irrigate_mm||20} mm</button> <button class="${f.auto?'on':''}" onclick="auto(${f.id},${!f.auto})">Auto-valve ${f.auto?'ON':'OFF'}</button>`;
+ chart(f);
+ $('pl').innerHTML='<tr><th>Day</th><th>Rain</th><th>ET</th><th>Moisture</th><th>Smart</th><th>Traditional</th></tr>'+pl.smart.days.map((r,i)=>`<tr><td>D${r.day}</td><td>${r.rain} mm</td><td>${r.et}</td><td>${r.moisture}%</td><td>${r.irrigate_mm?'<b style="color:var(--bl)">'+r.irrigate_mm+' mm</b>':'–'}</td><td>${pl.traditional.days[i].irrigate_mm||'–'}</td></tr>`).join('');
+ const lg=await api('log');
+ $('lg').innerHTML='<tr><th>Time</th><th>Field</th><th>Water</th><th>By</th></tr>'+(lg.map(l=>`<tr><td>${l.time}</td><td>${l.field}</td><td>${l.mm} mm (${l.litres.toLocaleString()} L)</td><td>${l.by}</td></tr>`).join('')||'<tr><td colspan=4><small>No irrigation yet</small></td></tr>');
+}
+function chart(f){
+ const H=f.history,W=640,T=200,P=28,mn=Math.min(...H.map(h=>h.m),f.trigger)-2,mx=Math.max(...H.map(h=>h.m),f.trigger)+2;
+ const x=i=>P+i*(W-2*P)/(H.length-1),y=v=>T-P-(v-mn)/(mx-mn)*(T-2*P);
+ $('ch').innerHTML=`<svg viewBox="0 0 ${W} ${T}"><line x1="${P}" x2="${W-P}" y1="${y(f.trigger)}" y2="${y(f.trigger)}" stroke="#d9534f" stroke-dasharray="5 4"/><text x="${W-P}" y="${y(f.trigger)-4}" font-size="11" text-anchor="end" fill="#d9534f">irrigation trigger ${f.trigger}%</text>
+ <path d="${H.map((h,i)=>(i?'L':'M')+x(i)+' '+y(h.m)).join(' ')}" fill="none" stroke="#1f8a4c" stroke-width="3"/><text x="${P}" y="14" font-size="11" fill="currentColor">Live soil-moisture sensor (%)</text></svg>`}
+const setSc=async k=>{await api('scenario',{scenario:k});load()},irr=async(id,mm)=>{await api('irrigate',{field_id:id,mm});load()},auto=async(id,on)=>{await api('auto',{field_id:id,on});load()};
+load();setInterval(load,4000);
+</script></body></html>
